@@ -88,9 +88,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           IMG: ${{ needs.build.outputs.image_uri }}
+          BUILD: ${{ needs.build.result }}
           SHA: ${{ github.event.pull_request.head.sha }}
           REPO: ${{ github.repository }}
         run: |
+          if [ "$BUILD" != "success" ] || [ -z "$IMG" ]; then
+            echo "::error::build=$BUILD: la imagen no se publicó, no se graba deploy/image (el CD no puede desplegar este commit)"
+            exit 1
+          fi
           if gh api -X POST "repos/${REPO}/statuses/${SHA}" \
                -f state=success -f context=deploy/image -f description="$IMG" >/dev/null 2>&1; then
             echo "status deploy/image=$IMG en $SHA"
